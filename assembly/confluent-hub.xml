@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<assembly xmlns="http://maven.apache.org/ASSEMBLY/2.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/ASSEMBLY/2.2.0 https://maven.apache.org/xsd/assembly-2.2.0.xsd">
+    <id>confluent-hub</id>
+    <formats>
+        <format>zip</format>
+    </formats>
+    <includeBaseDirectory>true</includeBaseDirectory>
+    <baseDirectory>paymoslabs-${project.artifactId}-${project.version}</baseDirectory>
+
+    <files>
+        <file>
+            <source>${project.basedir}/manifest.json</source>
+            <outputDirectory>/</outputDirectory>
+        </file>
+        <file>
+            <source>${project.basedir}/assets/paymos-logo.png</source>
+            <outputDirectory>/assets</outputDirectory>
+        </file>
+        <file>
+            <source>${project.basedir}/LICENSE</source>
+            <outputDirectory>/doc</outputDirectory>
+        </file>
+        <file>
+            <source>${project.basedir}/README.md</source>
+            <outputDirectory>/doc</outputDirectory>
+        </file>
+        <file>
+            <source>${project.basedir}/etc/paymos-webhook-source.properties</source>
+            <outputDirectory>/etc</outputDirectory>
+        </file>
+        <file>
+            <source>${project.basedir}/etc/paymos-invoice-sink.properties</source>
+            <outputDirectory>/etc</outputDirectory>
+        </file>
+        <!-- Bundle ONLY the connector artifact JAR; connect-api is provided by Kafka Connect -->
+        <file>
+            <source>${project.build.directory}/${project.artifactId}-${project.version}.jar</source>
+            <outputDirectory>/lib</outputDirectory>
+        </file>
+    </files>
+</assembly>

@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ["17", "21"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build, test, and assemble Confluent Hub archive
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Verify Confluent Hub archive layout and manifest.json
+        run: |
+          python3 - <<'PY'
+          import io, json, zipfile, pathlib
+
+          zip_path = pathlib.Path("target/paymoslabs-kafka-connect-paymos-1.0.0.zip")
+          assert zip_path.is_file(), f"Missing Confluent Hub archive: {zip_path}"
+
+          prefix = "paymoslabs-kafka-connect-paymos-1.0.0/"
+          expected = {
+              f"{prefix}manifest.json",
+              f"{prefix}assets/paymos-logo.png",
+              f"{prefix}doc/LICENSE",
+              f"{prefix}doc/README.md",
+              f"{prefix}etc/paymos-webhook-source.properties",
+              f"{prefix}etc/paymos-invoice-sink.properties",
+              f"{prefix}lib/kafka-connect-paymos-1.0.0.jar",
+          }
+
+          with zipfile.ZipFile(zip_path, "r") as zf:
+              files = {n for n in zf.namelist() if not n.endswith("/")}
+              assert files == expected, f"Archive file set mismatch:\nActual:   {sorted(files)}\nExpected: {sorted(expected)}"
+
+              manifest = json.loads(zf.read(f"{prefix}manifest.json").decode("utf-8"))
+              assert manifest["name"] == "kafka-connect-paymos"
+              assert manifest["version"] == "1.0.0"
+              assert manifest["component_types"] == ["source", "sink"]
+              assert manifest["owner"]["username"] == "paymoslabs"
+              assert manifest["owner"]["url"] == "https://paymos.io"
+              assert manifest["license"][0]["name"] == "Apache License, Version 2.0"
+
+              lib_jars = [n for n in files if n.startswith(f"{prefix}lib/")]
+              assert lib_jars == [f"{prefix}lib/kafka-connect-paymos-1.0.0.jar"], f"Unexpected lib/ JARs: {lib_jars}"
+
+              # ZIP-inside-ZIP inspection of bundled connector JAR
+              jar_bytes = zf.read(f"{prefix}lib/kafka-connect-paymos-1.0.0.jar")
+              with zipfile.ZipFile(io.BytesIO(jar_bytes), "r") as jf:
+                  jar_entries = set(jf.namelist())
+                  kafka_leaks = [e for e in jar_entries if e.startswith("org/apache/kafka/")]
+                  assert not kafka_leaks, f"connect-api leaked into connector JAR: {kafka_leaks[:5]}"
+                  assert "META-INF/LICENSE" in jar_entries, "Missing META-INF/LICENSE in connector JAR"
+                  src_spi = "META-INF/services/org.apache.kafka.connect.source.SourceConnector"
+                  sink_spi = "META-INF/services/org.apache.kafka.connect.sink.SinkConnector"
+                  assert src_spi in jar_entries, f"Missing {src_spi}"
+                  assert sink_spi in jar_entries, f"Missing {sink_spi}"
+                  assert jf.read(src_spi).decode("utf-8").strip() == "io.paymos.connect.PaymosWebhookSourceConnector"
+                  assert jf.read(sink_spi).decode("utf-8").strip() == "io.paymos.connect.PaymosInvoiceSinkConnector"
+
+          print("Confluent Hub archive and inner JAR verified:", zip_path, sorted(expected))
+          PY

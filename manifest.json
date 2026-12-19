@@ -1,0 +1,53 @@
+{
+  "name": "kafka-connect-paymos",
+  "version": "1.0.0",
+  "title": "Paymos Connector for Apache Kafka Connect",
+  "description": "Apache Kafka Connect source and sink connectors for Paymos, a custodial crypto payment processor with unified double-entry merchant balances per asset. Supports 4 stablecoins (USDT, USDC, USD1, DAI) and gold-backed XAUT across 13 mainnet deposit networks (11 withdrawal networks), constant-time X-Webhook-Signature verification, and HMAC-SHA256 signed invoice creation.",
+  "owner": {
+    "username": "paymoslabs",
+    "name": "Paymos Labs",
+    "type": "organization",
+    "url": "https://paymos.io",
+    "logo": "assets/paymos-logo.png"
+  },
+  "component_types": [
+    "source",
+    "sink"
+  ],
+  "tags": [
+    "paymos",
+    "payments",
+    "crypto",
+    "webhooks",
+    "invoices",
+    "fintech",
+    "stablecoins"
+  ],
+  "documentation_url": "https://paymos.io/docs/overview",
+  "source_url": "https://github.com/Paymos-labs/kafka-connect-paymos",
+  "support": {
+    "provider_name": "Paymos Labs",
+    "summary": "Community support via GitHub Issues and Paymos documentation.",
+    "url": "https://paymos.io/docs/overview",
+    "logo": "assets/paymos-logo.png"
+  },
+  "license": [
+    {
+      "name": "Apache License, Version 2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    }
+  ],
+  "requirements": [
+    "Java 17+",
+    "Apache Kafka Connect 3.x"
+  ],
+  "features": {
+    "supported_encodings": [
+      "any"
+    ],
+    "single_message_transforms": true,
+    "confluent_control_center_integration": true,
+    "kafka_connect_api": true
+  },
+  "release_date": "2026-12-19"
+}

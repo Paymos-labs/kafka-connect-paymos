@@ -1,0 +1,12 @@
+# Changelog
+
+All notable changes to `io.paymos:kafka-connect-paymos` are documented in this file.
+
+## [1.0.0] - 2026-12-19
+
+### Added
+- `PaymosWebhookSourceConnector` and `PaymosWebhookSourceTask` with an embedded JDK 17 HTTP webhook receiver (`127.0.0.1:8088`, `/webhooks/paymos`), bounded worker pool, per-request Slowloris body read deadline (`408`), header count/byte bounds (`431`), strict `POST`-only enforcement (`405`), configurable body size cap (default 256 KiB, `413 Payload Too Large`), constant-time `X-Webhook-Signature` HMAC-SHA256 verification with primary and optional rotated previous `whsec_*` secrets, multi-`v1` header handling, `0..86400s` replay protection (`t > 0`), bounded TTL+LRU SHA-256 `event_id` deduplication, `t`-based batch ordering, bounded `ArrayBlockingQueue` backpressure (`503 Service Unavailable`), RFC 9457 Problem Details error responses, and strongly typed `SourceRecord` emission.
+- `PaymosInvoiceSinkConnector` and `PaymosInvoiceSinkTask` supporting exact Paymos Merchant API v1 `create_invoice` (`project_id`, `amount`, `currency`, `external_order_id`, optional `network`, `customer_fee_percent`, `client_id`, `products`) and `cancel_invoice` (`invoice_id`, `reason`) commands from Kafka Connect `Struct`, `Map`, and JSON `String` records with canonical HMAC-SHA256 signing against `https://api.paymos.io`, centralized route-vs-key-role/environment guards, Hosted Checkout URL allowlisting (`https://checkout.paymos.io/invoice/{id}` and `https://pay.paymos.io/i/{id}`), unsigned `GET /v1/time` verification, and extreme-scale `BigDecimal` DoS protection.
+- `PaymosCanon` covering the 4 supported stablecoins (`USDT`, `USDC`, `USD1`, `DAI`; 2dp) strictly separate from gold-backed `XAUT` (6dp), 13 mainnet deposit networks vs. 11 Payment Channel and withdrawal networks (`NEAR` and `SUI` deposit-only), all 45 ISO 4217 fiat currencies, 9 canonical `InvoiceStatus` values, and 18 canonical `WebhookEventType` values.
+- `PaymosRedactor` and `PaymosProblemDetails` implementing fail-closed O(N) secret redaction across raw, multi-pass `%XX`, JSON `\u00XX`, control-byte prefixes (`%0A`/`%09`), `HMAC-SHA256` tokens, and `t=...,v1=...` headers with surrogate-safe truncation and RFC 9457 Problem Details parsing/serialization that keeps top-level error metadata independent from individual field errors.
+- Official Confluent Hub archive packaging (`assembly/confluent-hub.xml` and `manifest.json`) generating `target/paymoslabs-kafka-connect-paymos-1.0.0.zip` with zero bundled third-party dependencies.
